@@ -1,4 +1,26 @@
-{
+﻿{
+  "config_version": 1,
   "enabled": true,
-  "message": "Aplikasi sedang aktif."
+  "min_supported_version_code": 1,
+  "maintenance": {
+    "title": "Pemeliharaan",
+    "message": "Aplikasi sedang dalam pemeliharaan. Silakan coba lagi nanti."
+  },
+  "app": {
+    "welcome_title": "Selamat Datang",
+    "welcome_message": "Aplikasi siap digunakan. Silakan pilih menu yang tersedia.",
+    "announcement": "",
+    "about_description": "Remote Status App adalah aplikasi Android sederhana yang menampilkan informasi dan pengaturan dasar dengan tampilan yang bersih dan mudah digunakan.",
+    "home_menu_label": "Beranda",
+    "about_menu_label": "Tentang",
+    "settings_menu_label": "Pengaturan",
+    "about_menu_description": "Informasi tentang aplikasi",
+    "settings_menu_description": "Atur preferensi aplikasi"
+  },
+  "features": {
+    "home": true,
+    "about": true,
+    "settings": true
+  },
+  "last_updated": "2026-03-17T00:00:00Z"
 }

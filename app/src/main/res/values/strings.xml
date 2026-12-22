@@ -2,6 +2,7 @@
     <string name="app_name">Remote Status App</string>
     <string name="retry">Coba Lagi</string>
     <string name="exit_app">Keluar</string>
+    <string name="refresh">Muat Ulang</string>
     <string name="home_title">Beranda</string>
     <string name="about_title">Tentang</string>
     <string name="settings_title">Pengaturan</string>
@@ -15,11 +16,22 @@
     <string name="settings_general">Umum</string>
     <string name="settings_notifications">Notifikasi</string>
     <string name="settings_notifications_desc">Atur preferensi notifikasi aplikasi</string>
-    <string name="settings_theme">Tampilan</string>
-    <string name="settings_theme_desc">Tema terang</string>
+    <string name="settings_notifications_on">Notifikasi diaktifkan</string>
+    <string name="settings_notifications_off">Notifikasi dinonaktifkan</string>
+    <string name="settings_theme">Mode gelap</string>
+    <string name="settings_theme_desc">Aktifkan tampilan gelap</string>
     <string name="settings_about_short">Info aplikasi</string>
     <string name="settings_about_short_desc">Lihat informasi versi dan pengembang</string>
     <string name="offline_title">Aplikasi Dinonaktifkan</string>
     <string name="offline_message">Aplikasi sedang dinonaktifkan oleh administrator.</string>
     <string name="checking_status">Memeriksa status...</string>
+    <string name="connection_error_title">Koneksi Gagal</string>
+    <string name="error_http_status">Tidak dapat memverifikasi status (HTTP %1$d). Periksa koneksi internet Anda.</string>
+    <string name="using_cached_config">Menggunakan konfigurasi terakhir tersimpan. %1$s</string>
+    <string name="last_updated_format">Terakhir diperbarui: %1$s</string>
+    <string name="last_updated_cache_format">Terakhir diperbarui (cache): %1$s</string>
+    <string name="last_updated_never">Terakhir diperbarui: belum pernah</string>
+    <string name="update_required_title">Pembaruan Diperlukan</string>
+    <string name="update_required_message">Versi aplikasi ini tidak lagi didukung. Silakan unduh versi terbaru.</string>
+    <string name="announcement_title">Pengumuman</string>
 </resources>

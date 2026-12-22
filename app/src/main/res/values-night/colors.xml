@@ -1,0 +1,13 @@
+<resources>
+    <color name="bg">#12151B</color>
+    <color name="card_bg">#1C212B</color>
+    <color name="card_stroke">#2E3645</color>
+    <color name="text_primary">#F1F3F6</color>
+    <color name="text_secondary">#B7C0CF</color>
+    <color name="text_muted">#8A93A3</color>
+    <color name="status_online">#3CCB8A</color>
+    <color name="status_offline">#E06A66</color>
+    <color name="primary">#5A93F2</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="ic_launcher_background">#2F6FED</color>
+</resources>

@@ -1,4 +1,4 @@
-name: Set App Status
+name: Set App Status / Remote Config
 
 on:
   workflow_dispatch:
@@ -11,13 +11,41 @@ on:
           - "true"
           - "false"
         default: "true"
-      message:
-        description: "Pesan saat aplikasi aktif (opsional)"
+      maintenance_title:
+        description: "Judul saat maintenance (opsional)"
         required: false
-        default: "Aplikasi sedang aktif."
+        default: "Pemeliharaan"
+      maintenance_message:
+        description: "Pesan saat maintenance (opsional)"
+        required: false
+        default: "Aplikasi sedang dalam pemeliharaan. Silakan coba lagi nanti."
+      welcome_title:
+        description: "Judul sambutan (opsional)"
+        required: false
+        default: "Selamat Datang"
+      welcome_message:
+        description: "Pesan sambutan (opsional)"
+        required: false
+        default: "Aplikasi siap digunakan. Silakan pilih menu yang tersedia."
+      announcement:
+        description: "Pengumuman (kosongkan untuk menyembunyikan)"
+        required: false
+        default: ""
+      about_description:
+        description: "Deskripsi halaman Tentang (opsional)"
+        required: false
+        default: "Remote Status App adalah aplikasi Android sederhana yang menampilkan informasi dan pengaturan dasar dengan tampilan yang bersih dan mudah digunakan."
+      min_supported_version_code:
+        description: "Minimum versionCode yang didukung"
+        required: false
+        default: "1"
 
 permissions:
   contents: write
+
+concurrency:
+  group: remote-config-update
+  cancel-in-progress: false
 
 jobs:
   update-status:
@@ -26,16 +54,93 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Update status.json
+      - name: Update status.json safely
+        env:
+          ENABLED: ${{ inputs.enabled }}
+          MAINTENANCE_TITLE: ${{ inputs.maintenance_title }}
+          MAINTENANCE_MESSAGE: ${{ inputs.maintenance_message }}
+          WELCOME_TITLE: ${{ inputs.welcome_title }}
+          WELCOME_MESSAGE: ${{ inputs.welcome_message }}
+          ANNOUNCEMENT: ${{ inputs.announcement }}
+          ABOUT_DESCRIPTION: ${{ inputs.about_description }}
+          MIN_SUPPORTED_VERSION_CODE: ${{ inputs.min_supported_version_code }}
         run: |
-          cat > status.json <<EOF
-          {
-            "enabled": ${{ inputs.enabled }},
-            "message": "${{ inputs.message }}"
-          }
-          EOF
-          echo "Updated status.json:"
-          cat status.json
+          python3 - <<'PY'
+          import json, os, datetime, sys
+
+          def as_bool(v):
+            return str(v).lower() == "true"
+
+          def clean(s, default=""):
+            if s is None:
+              return default
+            s = str(s).strip()
+            return s if s else default
+
+          min_v = clean(os.environ.get("MIN_SUPPORTED_VERSION_CODE","1"), "1")
+          if not min_v.isdigit():
+            print("min_supported_version_code must be a positive integer", file=sys.stderr)
+            sys.exit(1)
+          min_v = max(1, int(min_v))
+
+          # Preserve unknown/extra fields from existing config where safe.
+          existing = {}
+          if os.path.exists("status.json"):
+            try:
+              with open("status.json", "r", encoding="utf-8") as f:
+                existing = json.load(f)
+                if not isinstance(existing, dict):
+                  existing = {}
+            except Exception:
+              existing = {}
+
+          config = existing
+          config["config_version"] = int(existing.get("config_version", 1)) if str(existing.get("config_version", 1)).isdigit() else 1
+          config["enabled"] = as_bool(os.environ.get("ENABLED","true"))
+          config["min_supported_version_code"] = min_v
+
+          maintenance = existing.get("maintenance") if isinstance(existing.get("maintenance"), dict) else {}
+          maintenance["title"] = clean(os.environ.get("MAINTENANCE_TITLE"), "Pemeliharaan")
+          maintenance["message"] = clean(os.environ.get("MAINTENANCE_MESSAGE"), "Aplikasi sedang dalam pemeliharaan. Silakan coba lagi nanti.")
+          config["maintenance"] = maintenance
+
+          app = existing.get("app") if isinstance(existing.get("app"), dict) else {}
+          app["welcome_title"] = clean(os.environ.get("WELCOME_TITLE"), "Selamat Datang")
+          app["welcome_message"] = clean(os.environ.get("WELCOME_MESSAGE"), "Aplikasi siap digunakan. Silakan pilih menu yang tersedia.")
+          # announcement may be intentionally empty to hide it
+          app["announcement"] = str(os.environ.get("ANNOUNCEMENT","")).strip()
+          app["about_description"] = clean(os.environ.get("ABOUT_DESCRIPTION"), "Remote Status App adalah aplikasi Android sederhana yang menampilkan informasi dan pengaturan dasar dengan tampilan yang bersih dan mudah digunakan.")
+          # keep existing labels/descriptions if present, else defaults
+          app.setdefault("home_menu_label", "Beranda")
+          app.setdefault("about_menu_label", "Tentang")
+          app.setdefault("settings_menu_label", "Pengaturan")
+          app.setdefault("about_menu_description", "Informasi tentang aplikasi")
+          app.setdefault("settings_menu_description", "Atur preferensi aplikasi")
+          config["app"] = app
+
+          features = existing.get("features") if isinstance(existing.get("features"), dict) else {}
+          features.setdefault("home", True)
+          features.setdefault("about", True)
+          features.setdefault("settings", True)
+          config["features"] = features
+
+          config["last_updated"] = datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+
+          # Basic validation
+          assert isinstance(config["enabled"], bool)
+          assert isinstance(config["maintenance"]["title"], str) and config["maintenance"]["title"]
+          assert isinstance(config["maintenance"]["message"], str) and config["maintenance"]["message"]
+          assert isinstance(config["min_supported_version_code"], int)
+
+          with open("status.json", "w", encoding="utf-8", newline="\n") as f:
+            json.dump(config, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+
+          # Validate written JSON
+          with open("status.json", "r", encoding="utf-8") as f:
+            json.load(f)
+          print("status.json updated and validated")
+          PY
 
       - name: Commit and push changes
         run: |
@@ -45,6 +150,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore: set app status to ${{ inputs.enabled }}"
+            git commit -m "chore: update remote config"
             git push
           fi

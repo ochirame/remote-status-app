@@ -3,7 +3,6 @@ package com.example.remotestatusapp
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.remotestatusapp.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +17,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
     // Ganti URL ini ke GitHub Raw URL repository Anda.
-    // Contoh: https://raw.githubusercontent.com/ochirame/remote-status-app/main/status.json
+    // Contoh: https://raw.githubusercontent.com/USERNAME/REPO/main/status.json
     private val statusUrl =
         "https://raw.githubusercontent.com/ochirame/remote-status-app/main/status.json"
 
@@ -27,8 +26,51 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupNavigation()
+
         binding.btnRetry.setOnClickListener { fetchStatus() }
+        binding.btnExit.setOnClickListener { finishAffinity() }
+
         fetchStatus()
+    }
+
+    private fun setupNavigation() {
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> {
+                    showPage(Page.HOME)
+                    true
+                }
+                R.id.nav_about -> {
+                    showPage(Page.ABOUT)
+                    true
+                }
+                R.id.nav_settings -> {
+                    showPage(Page.SETTINGS)
+                    true
+                }
+                else -> false
+            }
+        }
+
+        binding.cardGoAbout.setOnClickListener {
+            binding.bottomNav.selectedItemId = R.id.nav_about
+        }
+        binding.cardGoSettings.setOnClickListener {
+            binding.bottomNav.selectedItemId = R.id.nav_settings
+        }
+    }
+
+    private fun showPage(page: Page) {
+        binding.pageHome.visibility = if (page == Page.HOME) View.VISIBLE else View.GONE
+        binding.pageAbout.visibility = if (page == Page.ABOUT) View.VISIBLE else View.GONE
+        binding.pageSettings.visibility = if (page == Page.SETTINGS) View.VISIBLE else View.GONE
+
+        binding.toolbar.title = when (page) {
+            Page.HOME -> getString(R.string.home_title)
+            Page.ABOUT -> getString(R.string.about_title)
+            Page.SETTINGS -> getString(R.string.settings_title)
+        }
     }
 
     private fun fetchStatus() {
@@ -36,8 +78,17 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) { loadStatus() }
             when (result) {
-                is StatusResult.Success -> showStatus(result.enabled, result.message)
-                is StatusResult.Error -> showError(result.message)
+                is StatusResult.Enabled -> showApp()
+                is StatusResult.Disabled -> showBlocked(
+                    title = getString(R.string.offline_title),
+                    message = getString(R.string.offline_message),
+                    showRetry = false
+                )
+                is StatusResult.Error -> showBlocked(
+                    title = "Koneksi Gagal",
+                    message = result.message,
+                    showRetry = true
+                )
             }
         }
     }
@@ -50,22 +101,22 @@ class MainActivity : AppCompatActivity() {
                 connectTimeout = 10000
                 readTimeout = 10000
                 useCaches = false
-                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
                 setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("Expires", "0")
             }
             try {
                 val code = connection.responseCode
                 if (code != HttpURLConnection.HTTP_OK) {
-                    return StatusResult.Error("Gagal mengambil status (HTTP $code).")
+                    return StatusResult.Error("Tidak dapat memverifikasi status. Periksa koneksi internet Anda.")
                 }
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 val json = JSONObject(body)
                 if (!json.has("enabled")) {
-                    return StatusResult.Error("Format status tidak valid.")
+                    return StatusResult.Error("Tidak dapat memverifikasi status. Silakan coba lagi.")
                 }
                 val enabled = json.getBoolean("enabled")
-                val message = json.optString("message", "")
-                StatusResult.Success(enabled, message)
+                if (enabled) StatusResult.Enabled else StatusResult.Disabled
             } finally {
                 connection.disconnect()
             }
@@ -80,47 +131,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showLoading() {
-        binding.progressBar.visibility = View.VISIBLE
-        binding.cardStatus.visibility = View.GONE
-        binding.layoutError.visibility = View.GONE
-        binding.tvSubtitle.text = "Memeriksa status dari server..."
+        binding.layoutLoading.visibility = View.VISIBLE
+        binding.layoutBlocked.visibility = View.GONE
+        binding.layoutApp.visibility = View.GONE
     }
 
-    private fun showStatus(enabled: Boolean, message: String) {
-        binding.progressBar.visibility = View.GONE
-        binding.layoutError.visibility = View.GONE
-        binding.cardStatus.visibility = View.VISIBLE
-
-        if (enabled) {
-            binding.tvStatusBadge.text = "ONLINE"
-            binding.tvTitle.text = "Aplikasi Aktif"
-            binding.tvMessage.text = message.ifBlank { "Aplikasi sedang aktif." }
-            val color = ContextCompat.getColor(this, R.color.status_online)
-            binding.tvStatusBadge.setBackgroundColor(color)
-            binding.viewIndicator.setBackgroundColor(color)
-            binding.tvSubtitle.text = "Status berhasil diverifikasi."
-        } else {
-            binding.tvStatusBadge.text = "OFFLINE"
-            binding.tvTitle.text = "Aplikasi Dinonaktifkan"
-            binding.tvMessage.text = "Aplikasi sedang dinonaktifkan oleh administrator."
-            val color = ContextCompat.getColor(this, R.color.status_offline)
-            binding.tvStatusBadge.setBackgroundColor(color)
-            binding.viewIndicator.setBackgroundColor(color)
-            binding.tvSubtitle.text = "Akses dibatasi oleh administrator."
-        }
+    private fun showApp() {
+        binding.layoutLoading.visibility = View.GONE
+        binding.layoutBlocked.visibility = View.GONE
+        binding.layoutApp.visibility = View.VISIBLE
+        binding.bottomNav.selectedItemId = R.id.nav_home
+        showPage(Page.HOME)
     }
 
-    private fun showError(message: String) {
-        binding.progressBar.visibility = View.GONE
-        binding.cardStatus.visibility = View.GONE
-        binding.layoutError.visibility = View.VISIBLE
-        binding.tvError.text = message
-        binding.tvSubtitle.text = "Tidak dapat memverifikasi status."
+    private fun showBlocked(title: String, message: String, showRetry: Boolean) {
+        binding.layoutLoading.visibility = View.GONE
+        binding.layoutApp.visibility = View.GONE
+        binding.layoutBlocked.visibility = View.VISIBLE
+        binding.tvBlockedTitle.text = title
+        binding.tvBlockedMessage.text = message
+        binding.btnRetry.visibility = if (showRetry) View.VISIBLE else View.GONE
+        binding.btnExit.visibility = View.VISIBLE
+    }
+
+    private enum class Page {
+        HOME, ABOUT, SETTINGS
     }
 
     private sealed class StatusResult {
-        data class Success(val enabled: Boolean, val message: String) : StatusResult()
+        data object Enabled : StatusResult()
+        data object Disabled : StatusResult()
         data class Error(val message: String) : StatusResult()
     }
 }
-

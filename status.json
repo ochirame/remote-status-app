@@ -1,4 +1,4 @@
 {
-  "enabled": false,
-  "message": "MAINTENANCE"
+  "enabled": true,
+  "message": "Aplikasi sedang aktif."
 }

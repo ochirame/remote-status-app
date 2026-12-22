@@ -1,4 +1,4 @@
-﻿package com.example.remotestatusapp
+package com.example.remotestatusapp
 
 import android.os.Bundle
 import android.view.View

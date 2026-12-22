@@ -1,4 +1,4 @@
-﻿name: Set App Status
+name: Set App Status
 
 on:
   workflow_dispatch:

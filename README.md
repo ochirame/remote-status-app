@@ -1,4 +1,4 @@
-﻿# Remote Status App
+# Remote Status App
 
 Aplikasi Android sederhana (Kotlin) untuk menampilkan status **ON/OFF** aplikasi berdasarkan file `status.json` di repository GitHub. Status dapat diubah secara manual melalui GitHub Actions, dan APK didistribusikan lewat GitHub Releases.
 

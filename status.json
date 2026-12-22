@@ -1,10 +1,10 @@
 {
   "config_version": 1,
-  "enabled": false,
+  "enabled": true,
   "min_supported_version_code": 1,
   "maintenance": {
-    "title": "maintenance",
-    "message": "Aplikasi sedang dalam pemeliharaan. Silakan coba lagi nanti. Atau hubungi no di bawah ini"
+    "title": "Pemeliharaan",
+    "message": "Aplikasi sedang dalam pemeliharaan. Silakan coba lagi nanti."
   },
   "app": {
     "welcome_title": "Selamat Datang",
@@ -22,5 +22,5 @@
     "about": true,
     "settings": true
   },
-  "last_updated": "2026-12-22T12:12:30Z"
+  "last_updated": "2026-12-22T12:15:46Z"
 }

@@ -1,0 +1,50 @@
+﻿name: Set App Status
+
+on:
+  workflow_dispatch:
+    inputs:
+      enabled:
+        description: "Set aplikasi ON (true) atau OFF (false)"
+        required: true
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "true"
+      message:
+        description: "Pesan saat aplikasi aktif (opsional)"
+        required: false
+        default: "Aplikasi sedang aktif."
+
+permissions:
+  contents: write
+
+jobs:
+  update-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update status.json
+        run: |
+          cat > status.json <<EOF
+          {
+            "enabled": ${{ inputs.enabled }},
+            "message": "${{ inputs.message }}"
+          }
+          EOF
+          echo "Updated status.json:"
+          cat status.json
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: set app status to ${{ inputs.enabled }}"
+            git push
+          fi
